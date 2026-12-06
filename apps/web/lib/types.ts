@@ -7,6 +7,7 @@ export type Post = {
   likesCount: number;
   commentsCount: number;
   likedByMe: boolean;
+  savedByMe: boolean;
   createdAt: string;
   author: { id: string; username: string; avatarUrl: string | null };
 };
@@ -14,6 +15,7 @@ export type Post = {
 export type Comment = { id: string; text: string; createdAt: string; username: string };
 
 export type AppNotification = {
+  id: string;
   type: "like" | "comment" | "follow";
   fromUsername: string;
   postId?: string;

@@ -8,6 +8,7 @@ const SELECT = `
   select p.post_id, p.image_url, p.caption, p.hashtags, p.likes_count, p.created_at,
          u.user_id as author_id, u.username, u.profile_pic_url,
          exists(select 1 from likes l where l.post_id = p.post_id and l.user_id = $1) as liked_by_me,
+         exists(select 1 from saved_posts s where s.post_id = p.post_id and s.user_id = $1) as saved_by_me,
          (select count(*)::int from comments c where c.post_id = p.post_id) as comments_count
   from posts p join users u on u.user_id = p.user_id`;
 
@@ -21,6 +22,7 @@ export function serializePost(r: any) {
     likesCount: r.likes_count as number,
     commentsCount: r.comments_count as number,
     likedByMe: r.liked_by_me as boolean,
+    savedByMe: r.saved_by_me as boolean,
     createdAt: r.created_at as string,
     author: { id: r.author_id as string, username: r.username as string, avatarUrl: r.profile_pic_url as string | null },
   };

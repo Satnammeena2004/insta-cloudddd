@@ -2,8 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { API_URL, getValidToken } from "@/lib/auth";
+import { api } from "@/lib/api";
 import type { AppNotification } from "@/lib/types";
 import { Bell, Heart, MessageCircle, UserPlus } from "lucide-react";
+import Link from "next/link";
 
 const text = (n: AppNotification) =>
   n.type === "like" ? `${n.fromUsername} liked your post`
@@ -13,18 +15,24 @@ const text = (n: AppNotification) =>
 type NotificationContextValue = {
   items: AppNotification[];
   unread: number;
+  loading: boolean;
+  error: string | null;
   markRead: () => void;
 };
 
 const NotificationContext = createContext<NotificationContextValue>({
   items: [],
   unread: 0,
+  loading: true,
+  error: null,
   markRead: () => {},
 });
 
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<AppNotification[]>([]);
   const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const alive = useRef(true);
   const seen = useRef(new Set<string>());
   const markRead = useCallback(() => setUnread(0), []);
@@ -34,6 +42,32 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     let ws: WebSocket | undefined;
     let timer: ReturnType<typeof setTimeout>;
 
+    async function loadHistory() {
+      try {
+        const { notifications } = await api<{ notifications: AppNotification[] }>("/users/me/notifications");
+        if (!alive.current) return;
+        notifications.forEach((n) => seen.current.add(n.id));
+        setItems((current) => {
+          const merged = new Map([...notifications, ...current].map((n) => [n.id, n]));
+          return [...merged.values()]
+            .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+            .slice(0, 100);
+        });
+        setError(null);
+      } catch {
+        if (alive.current) setError("Could not load activity.");
+      } finally {
+        if (alive.current) setLoading(false);
+      }
+    }
+
+    function receive(n: AppNotification) {
+      if (seen.current.has(n.id)) return;
+      seen.current.add(n.id);
+      setItems((prev) => [n, ...prev].slice(0, 100));
+      setUnread((count) => count + 1);
+    }
+
     async function connect() {
       const token = await getValidToken();
       if (!token || !alive.current) return;
@@ -41,21 +75,18 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       ws.onmessage = (e) => {
         const message = JSON.parse(e.data) as Partial<AppNotification> & { type?: string };
         if (message.type !== "like" && message.type !== "comment" && message.type !== "follow") return;
-        const n = message as AppNotification;
-        const key = `${n.type}:${n.fromUsername}:${n.postId ?? ""}`;
-        if (seen.current.has(key)) return;
-        seen.current.add(key);
-        setItems((prev) => [n, ...prev].slice(0, 50));
-        setUnread((count) => count + 1);
+        if (!message.id || !message.fromUsername || !message.createdAt) return;
+        receive(message as AppNotification);
       };
       ws.onclose = () => { if (alive.current) timer = setTimeout(connect, 3000); };
     }
+    loadHistory();
     connect();
     return () => { alive.current = false; clearTimeout(timer); ws?.close(); };
   }, []);
 
   return (
-    <NotificationContext.Provider value={{ items, unread, markRead }}>
+    <NotificationContext.Provider value={{ items, unread, loading, error, markRead }}>
       {children}
     </NotificationContext.Provider>
   );
@@ -68,15 +99,15 @@ export function useNotifications() {
 export default function Notifications() {
   const { unread } = useNotifications();
   return (
-    <span className="notification-icon" aria-label={`${unread} unread notifications`}>
+    <Link href="/activity" className="notification-icon" aria-label={`${unread} unread notifications`}>
       <Bell size={19} />
       {unread > 0 && <span className="badge">{unread}</span>}
-    </span>
+    </Link>
   );
 }
 
 export function ActivityPanel() {
-  const { items, markRead } = useNotifications();
+  const { items, loading, error, markRead } = useNotifications();
   useEffect(() => { markRead(); }, [markRead]);
 
   return (
@@ -85,20 +116,26 @@ export function ActivityPanel() {
         <p className="eyebrow">Notifications</p>
         <h1>Activity</h1>
       </div>
-      {items.length === 0 ? (
+      {error ? <p className="error">{error}</p> : loading ? (
+        <p className="muted">Loading activity…</p>
+      ) : items.length === 0 ? (
         <div className="activity-empty">
           <Heart size={28} />
-          <h2>No new activity</h2>
+          <h2>No activity yet</h2>
           <p>Likes, comments, and new followers will appear here.</p>
         </div>
       ) : (
         <div className="activity-list">
-          {items.map((n, i) => (
-            <article className="activity-item" key={`${n.type}-${n.fromUsername}-${n.createdAt}-${i}`}>
+          {items.map((n) => (
+            <article className="activity-item" key={n.id}>
               <span className="activity-item-icon">
                 {n.type === "like" ? <Heart size={18} fill="currentColor" /> : n.type === "comment" ? <MessageCircle size={18} /> : <UserPlus size={18} />}
               </span>
-              <div><strong>{n.fromUsername}</strong><span>{text(n).replace(n.fromUsername, "").trim()}</span><small>{new Date(n.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></div>
+              <div>
+                <Link href={`/u/${n.fromUsername}`}><strong>{n.fromUsername}</strong></Link>
+                <span>{text(n).replace(n.fromUsername, "").trim()}</span>
+                <small>{new Date(n.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</small>
+              </div>
             </article>
           ))}
         </div>

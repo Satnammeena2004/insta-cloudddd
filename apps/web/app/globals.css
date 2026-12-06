@@ -116,6 +116,7 @@ button.ghost:hover:not(:disabled) { background: var(--surface-muted); }
 .icon-button { display: grid; place-items: center; padding: 7px; color: var(--ink); background: transparent; box-shadow: none; }
 .icon-button:hover:not(:disabled) { transform: none; background: #f3f3f3; box-shadow: none; }
 .icon-button.liked { color: var(--accent); }
+.icon-button.saved { color: var(--accent-dark); }
 .likes-count { display: block; margin-top: 5px; font-size: .9rem; }
 .comments { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 10px; }
 .comments p { margin: 6px 0; font-size: .9rem; }
@@ -146,6 +147,8 @@ form.stack textarea { resize: vertical; }
 .profile-action.icon-only { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; }
 .profile-stats { display: flex; gap: 38px; margin: 22px 0 18px; font-size: .94rem; }
 .profile-stats strong { font-weight: 700; }
+.profile-stats button { display: inline-flex; gap: 4px; padding: 0; color: inherit; background: transparent; box-shadow: none; font-weight: 400; }
+.profile-stats button:hover:not(:disabled) { transform: none; box-shadow: none; text-decoration: underline; }
 .profile-bio { max-width: 500px; font-size: .9rem; }
 .profile-bio strong { display: block; }
 .profile-bio p { margin: 2px 0 0; line-height: 1.45; }
@@ -165,6 +168,19 @@ form.stack textarea { resize: vertical; }
 .profile-empty { grid-column: 1 / -1; display: grid; justify-items: center; padding: 60px 20px; color: var(--muted); }
 .profile-empty h2 { margin: 12px 0 4px; color: var(--ink); }
 .profile-empty p { margin: 0; }
+.connections-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.45); }
+.connections-dialog { display: flex; flex-direction: column; width: min(100%, 420px); max-height: min(80vh, 640px); overflow: hidden; border-radius: 16px; background: var(--surface); box-shadow: 0 20px 60px rgba(0,0,0,.24); }
+.connections-heading { display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 8px 14px 8px 20px; border-bottom: 1px solid var(--line); }
+.connections-heading h2 { margin: 0; font-size: 1rem; }
+.connections-heading .icon-button { width: 38px; height: 38px; }
+.connections-list { overflow-y: auto; padding: 6px 10px; }
+.connection-user { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; text-decoration: none; }
+.connection-user:hover { background: var(--surface-muted); }
+.connection-avatar { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; color: #fff; background: var(--ink); object-fit: cover; font-weight: 800; }
+.connection-user strong { font-size: .9rem; }
+.connections-status { margin: 0; padding: 24px; text-align: center; }
+.connections-dialog > .error { margin: 12px 20px 0; }
+.connections-more { margin: 8px 16px 16px; }
 
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 640px) {
@@ -185,7 +201,7 @@ form.stack textarea { resize: vertical; }
   .profile-title-row h1 { flex-basis: 100%; margin-bottom: 4px; }
   .profile-action { padding: 6px 10px; }
   .profile-stats { justify-content: space-between; gap: 8px; margin: 18px -92px 14px 0; padding-top: 13px; border-top: 1px solid var(--line); }
-  .profile-stats span { display: grid; text-align: center; font-size: .74rem; }
+  .profile-stats span, .profile-stats button { display: grid; justify-items: center; text-align: center; font-size: .74rem; }
   .profile-bio { margin-top: 8px; }
   .profile-highlights { gap: 18px; overflow-x: auto; padding: 0 10px 24px; }
   .highlight span { width: 62px; height: 62px; }

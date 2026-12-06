@@ -8,8 +8,8 @@ export async function sendWelcomeEmail(to: string, username: string) {
   const { error } = await resend.emails.send({
     from: env.RESEND_FROM,
     to,
-    subject: "Welcome to InstaCloud",
-    html: `<p>Hi ${username}, your InstaCloud account is ready. Share your first photo!</p>`,
+    subject: "Welcome to Momento",
+    html: `<p>Hi ${username}, your Momento account is ready. Share your first photo!</p>`,
   });
   if (error) throw new Error(error.message);
 }

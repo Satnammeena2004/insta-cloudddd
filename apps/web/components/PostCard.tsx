@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import type { Comment, Post } from "@/lib/types";
-import { Bookmark, Heart, MessageCircle, Send } from "lucide-react";
+import { Bookmark, Heart, MessageCircle } from "lucide-react";
 import { motion } from "motion/react";
 
 function Caption({ text }: { text: string }) {
@@ -28,6 +28,12 @@ export default function PostCard({ post: initial }: { post: Post }) {
     await api(`/posts/${post.id}/like`, { method: liked ? "POST" : "DELETE" }).catch(() => setPost(post));
   }
 
+  async function toggleSave() {
+    const saved = !post.savedByMe;
+    setPost({ ...post, savedByMe: saved });
+    await api(`/posts/${post.id}/save`, { method: saved ? "POST" : "DELETE" }).catch(() => setPost(post));
+  }
+
   async function toggleComments() {
     if (comments) return setComments(null);
     setComments((await api<{ comments: Comment[] }>(`/posts/${post.id}/comments`)).comments);
@@ -46,7 +52,7 @@ export default function PostCard({ post: initial }: { post: Post }) {
 
   return (
     <motion.article className="card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35 }}>
-      <div className="meta"><span className="avatar">{post.author.username.slice(0, 1).toUpperCase()}</span><Link href={`/u/${post.author.username}`}>{post.author.username}</Link><button className="more-button ghost" aria-label="More options">•••</button></div>
+      <div className="meta"><span className="avatar">{post.author.username.slice(0, 1).toUpperCase()}</span><Link href={`/u/${post.author.username}`}>{post.author.username}</Link></div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={post.imageUrl} alt={post.caption || `Photo by ${post.author.username}`} />
       <div className="body">
@@ -56,9 +62,15 @@ export default function PostCard({ post: initial }: { post: Post }) {
               <Heart size={23} fill={post.likedByMe ? "currentColor" : "none"} />
             </button>
             <button className="icon-button" onClick={toggleComments} aria-label="Comment"><MessageCircle size={23} /></button>
-            <button className="icon-button" aria-label="Share"><Send size={22} /></button>
           </div>
-          <button className="icon-button" aria-label="Save post"><Bookmark size={23} /></button>
+          <button
+            className={`icon-button ${post.savedByMe ? "saved" : ""}`}
+            onClick={toggleSave}
+            aria-label={post.savedByMe ? "Remove saved post" : "Save post"}
+            aria-pressed={post.savedByMe}
+          >
+            <Bookmark size={23} fill={post.savedByMe ? "currentColor" : "none"} />
+          </button>
         </div>
         <strong className="likes-count">{post.likesCount.toLocaleString()} {post.likesCount === 1 ? "like" : "likes"}</strong>
         {post.caption && <p><Caption text={post.caption} /></p>}

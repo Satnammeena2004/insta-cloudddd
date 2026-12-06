@@ -1,7 +1,7 @@
-# InstaCloud setup guide
+# Momento setup guide
 
 This guide covers local development with and without Docker, the third-party
-accounts required by InstaCloud, database migrations, and a basic production
+accounts required by Momento, database migrations, and a basic production
 deployment checklist.
 
 ## What you need
@@ -10,7 +10,7 @@ deployment checklist.
 - Node.js 22 or newer for a non-Docker setup
 - npm (included with Node.js)
 - Docker Desktop or Docker Engine + Docker Compose for a Docker setup
-- An InstaCloud repository checkout
+- A Momento repository checkout
 
 The repository is a monorepo:
 
@@ -300,15 +300,15 @@ The included Dockerfiles can be deployed as three Container Apps:
 Example image commands:
 
 ```bash
-docker build -f apps/api/Dockerfile -t YOUR_REGISTRY/instacloud-api:latest .
-docker push YOUR_REGISTRY/instacloud-api:latest
+docker build -f apps/api/Dockerfile -t YOUR_REGISTRY/momento-api:latest .
+docker push YOUR_REGISTRY/momento-api:latest
 
 docker build \
   -f apps/web/Dockerfile \
   --build-arg API_PUBLIC_URL=https://your-api-host \
-  -t YOUR_REGISTRY/instacloud-web:latest \
+  -t YOUR_REGISTRY/momento-web:latest \
   .
-docker push YOUR_REGISTRY/instacloud-web:latest
+docker push YOUR_REGISTRY/momento-web:latest
 ```
 
 `API_PUBLIC_URL` is embedded into the Next.js browser bundle at build time.

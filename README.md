@@ -1,94 +1,36 @@
-# InstaCloud
+# Momento
 
-Instagram-style photo network on a cloud-native stack: **Next.js** web, **Node.js (Express)** API,
-**BullMQ** background worker, **Supabase** (Postgres + Auth), **Upstash Redis**, **Cloudinary**.
+Momento is a photo-sharing social app inspired by Instagram. Users can create accounts, share photos with captions and hashtags, explore posts, follow people, like and comment on posts, and receive live notifications.
 
-For the complete local and Docker setup, third-party account instructions,
-environment configuration, and deployment checklist, see
-[SETUP.md](./SETUP.md).
+## What it uses
 
-```
-apps/web      Next.js 16 (App Router): login, feed, upload, profiles, hashtags, live alerts
-apps/api      Express 5 + TypeScript
-  src/routes      auth, users (social graph), posts, interactions (likes/comments), feed
-  src/middleware  JWT auth + blacklist, Redis rate limiter (60/min), Prometheus metrics
-  src/services    feed cache (Redis ZSET), notifications (Pub/Sub), posts, mailer
-  src/workers     BullMQ worker: image renditions, feed fan-out, welcome email
-  src/realtime.ts WebSocket gateway for live notifications
-supabase/migrations   SQL schema (tables, GIN + B-Tree indexes, triggers)
-```
+- **Next.js, React, TypeScript, and Tailwind CSS** build the web interface.
+- **Express and TypeScript** provide the REST API under `/api/v1`.
+- **Supabase Auth** manages sign-in and user tokens; **Supabase PostgreSQL** stores profiles, posts, follows, likes, and comments.
+- **Cloudinary** stores and serves images. The browser uploads images directly using a short-lived signed upload request.
+- **Upstash Redis** supports caching, background jobs, and notification messaging. **BullMQ** runs the queued jobs.
+- **WebSockets** deliver notifications while a user is online. Resend email and Sentry monitoring are optional integrations.
 
-## 1. Create the accounts (all free tiers) and fill `.env`
+## How the parts work together
 
-```bash
-cp .env.example .env
-```
+1. The user signs in; the web app sends the API a token with requests that need authentication.
+2. To publish a photo, the API provides signed Cloudinary upload details. The browser uploads the image and sends its URL, ID, and caption to the API.
+3. The API saves the post in PostgreSQL and queues background work. A worker creates image versions and adds the post to followers' cached feeds.
+4. The feed is served from Redis when possible, with PostgreSQL used to rebuild it when needed.
+5. Likes, comments, and follows can create notifications. Redis Pub/Sub passes them to the WebSocket server, which sends them to connected users.
 
-| Service | What to copy into `.env` |
-|---|---|
-| **Supabase** | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and the *Transaction pooler* string as `DATABASE_URL` |
-| **Upstash Redis** | the `rediss://...` TCP URL as `REDIS_URL` |
-| **Cloudinary** | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
-| Resend (optional) | `RESEND_API_KEY` for welcome emails |
-| Sentry (optional) | `SENTRY_DSN` |
+## Run locally
 
-In Supabase, turn off **Authentication → Providers → Email → Confirm email** to sign up and log in instantly while testing.
-
-## 2. Run
+Use Node.js 22 or newer. Copy `.env.example` to `.env` and add your service credentials, then run:
 
 ```bash
 npm install
-npm run db:migrate     # creates tables in Supabase (safe to re-run)
-npm run dev            # API :4000, worker, web :3000
+npm run db:migrate
+npm run dev
 ```
 
-Open http://localhost:3000, register two accounts (use a second browser or a private window), follow each other, and post.
+The web app runs at [http://localhost:3000](http://localhost:3000); the API runs on port `4000`. Supabase, Redis, and Cloudinary must be configured.
 
-**Or with Docker:** `docker compose up --build` (runs migration, API, worker and web).
+## Short presentation summary
 
-## How the guide maps to this repo
-
-| Guide | Here |
-|---|---|
-| API Gateway: CORS, rate limit 60/min, JWT check, routing | `app.ts`, `middleware/rateLimit.ts` (Redis `ratelimit:{scope}:{ip}:{minute}`), `middleware/auth.ts` |
-| Auth service: bcrypt, access + refresh tokens | Supabase Auth does hashing and tokens; `routes/auth.ts` exposes register / login / refresh / logout / me. Logout puts the token in a Redis blacklist. |
-| User and social graph | `routes/users.ts`; follower counts cached in Redis |
-| Post and feed service | `routes/posts.ts`, `routes/feed.ts`; upload signature, hashtags (GIN index), Redis ZSET feed |
-| Interactions and real-time | `routes/interactions.ts`; Redis Pub/Sub to WebSocket (`realtime.ts`) |
-| Celery workers | **BullMQ** (the Node equivalent), `workers/media.ts`, Redis-backed |
-| Cloudinary direct upload | Browser gets a signed payload, uploads straight to Cloudinary, then sends the URL to the API |
-| Sentry, Grafana, Better Stack | `SENTRY_DSN`; `GET /metrics` (Prometheus format); `GET /health` for uptime pings |
-| Resend email | welcome email job in the worker |
-| `JWT_SECRET` | not needed: Supabase signs the JWTs |
-
-## Flows
-
-**Upload:** `GET /posts/upload-signature` → browser uploads to Cloudinary → `POST /posts {imageUrl, publicId, caption}` → row saved, hashtags extracted → `NEW_POST_UPLOADED` job → worker pre-generates renditions and pushes the post id into followers' Redis feeds.
-
-**Feed:** `GET /feed` reads `feed:user:{id}` (ZSET, max 200). On a miss it runs the SQL JOIN of own and followed posts and refills the cache. The `X-Feed-Source` response header shows `cache` or `db`.
-
-## API (all under `/api/v1`, Bearer token except auth)
-
-| Method | Path |
-|---|---|
-| POST | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` · GET `/auth/me` |
-| GET | `/users?q=` · `/users/:username` · `/users/:username/posts` · PATCH `/users/me` |
-| POST / DELETE | `/users/:id/follow` |
-| GET | `/posts/upload-signature` · `/posts/tag/:tag` · `/posts/:id` · `/feed?cursor=` |
-| POST / DELETE | `/posts` · `/posts/:id` |
-| POST / DELETE | `/posts/:id/like` |
-| GET / POST | `/posts/:id/comments` |
-| WS | `/ws?token=` live notifications (like, comment, follow) |
-
-## Deploying
-
-- **API + worker:** build `apps/api/Dockerfile`. Run the API with the default command. Run the worker with `node apps/api/dist/worker.js`, or set `INLINE_WORKER=true` to run both in one free-tier container. Set `TRUST_PROXY=1` and `WEB_ORIGIN` to your web URL.
-- **Web:** build `apps/web/Dockerfile` with build arg `API_PUBLIC_URL` set to your API's public URL (it is baked into the bundle). Or deploy `apps/web` to Vercel with env var `API_PUBLIC_URL`.
-- **Migrations:** `npm run db:migrate` locally, or the `migrate` compose service.
-
-## Notes
-
-- Tables have Row Level Security enabled with no policies, so Supabase's public REST API cannot read them. Only the Node API (direct Postgres connection) can.
-- Upstash free tier has a monthly command limit. The worker polls with `drainDelay: 30` to keep idle usage low.
-- Tokens are kept in `localStorage` for simplicity. For production, move the refresh token to an HttpOnly cookie.
-- Not included yet: web-side Sentry, avatars, profile editing UI, tests.
+“Momento is a full-stack photo-sharing app. Next.js provides the interface, an Express API handles requests, Supabase manages users and data, and Cloudinary stores images. Redis, BullMQ, and WebSockets make feed updates and notifications faster and asynchronous.”

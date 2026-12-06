@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "InstaCloud",
+  title: "Momento",
   description: "Share photos with people you follow.",
 };
 

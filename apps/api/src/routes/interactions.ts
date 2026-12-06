@@ -41,6 +41,27 @@ interactionsRouter.delete("/:id/like", async (req, res) => {
   res.status(204).end();
 });
 
+// POST /api/v1/posts/:id/save
+interactionsRouter.post("/:id/save", async (req, res) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) return res.status(400).json({ error: "Invalid post id" });
+  const owner = await postOwner(id.data);
+  if (!owner) return res.status(404).json({ error: "Post not found" });
+  await query(
+    "insert into saved_posts (user_id, post_id) values ($1, $2) on conflict do nothing",
+    [req.userId, id.data],
+  );
+  res.status(204).end();
+});
+
+// DELETE /api/v1/posts/:id/save
+interactionsRouter.delete("/:id/save", async (req, res) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) return res.status(400).json({ error: "Invalid post id" });
+  await query("delete from saved_posts where user_id = $1 and post_id = $2", [req.userId, id.data]);
+  res.status(204).end();
+});
+
 // GET /api/v1/posts/:id/comments
 interactionsRouter.get("/:id/comments", async (req, res) => {
   const id = idParam.safeParse(req.params.id);

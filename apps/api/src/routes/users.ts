@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { query } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -25,6 +25,36 @@ async function getCounts(userId: string) {
   return rows[0] as { followers: number; following: number; posts: number };
 }
 
+const connectionParams = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+async function listConnections(req: Request, res: Response, type: "followers" | "following") {
+  const params = connectionParams.safeParse(req.query);
+  if (!params.success) return res.status(400).json({ error: "Invalid pagination parameters" });
+
+  const profile = await query(
+    "select user_id from users where lower(username) = lower($1)",
+    [req.params.username],
+  );
+  if (!profile.rows[0]) return res.status(404).json({ error: "User not found" });
+
+  const subjectColumn = type === "followers" ? "follower_id" : "following_id";
+  const targetColumn = type === "followers" ? "following_id" : "follower_id";
+  const { limit, offset } = params.data;
+  const { rows } = await query(
+    `select u.user_id as id, u.username, u.profile_pic_url as "avatarUrl"
+       from follows f join users u on u.user_id = f.${subjectColumn}
+      where f.${targetColumn} = $1
+      order by f.created_at desc
+      limit $2 offset $3`,
+    [profile.rows[0].user_id, limit + 1, offset],
+  );
+  const hasMore = rows.length > limit;
+  res.json({ users: rows.slice(0, limit), hasMore });
+}
+
 // GET /api/v1/users?q=ali — username search
 usersRouter.get("/", async (req, res) => {
   const q = String(req.query.q ?? "").trim();
@@ -45,6 +75,18 @@ usersRouter.patch("/me", async (req, res) => {
   res.status(204).end();
 });
 
+// GET /api/v1/users/me/notifications
+usersRouter.get("/me/notifications", async (req, res) => {
+  const { rows } = await query(
+    `select n.notification_id as id, n.type, u.username as "fromUsername",
+            n.post_id as "postId", n.created_at as "createdAt"
+       from notifications n join users u on u.user_id = n.actor_id
+      where n.user_id = $1 order by n.created_at desc limit 100`,
+    [req.userId],
+  );
+  res.json({ notifications: rows });
+});
+
 // GET /api/v1/users/:username
 usersRouter.get("/:username", async (req, res) => {
   const { rows } = await query(
@@ -61,6 +103,25 @@ usersRouter.get("/:username", async (req, res) => {
 // GET /api/v1/users/:username/posts
 usersRouter.get("/:username/posts", async (req, res) => {
   res.json({ posts: await postsWhere(req.userId, "lower(u.username) = lower($2)", [req.params.username], 30) });
+});
+
+// GET /api/v1/users/:username/followers
+usersRouter.get("/:username/followers", (req, res) => listConnections(req, res, "followers"));
+
+// GET /api/v1/users/:username/following
+usersRouter.get("/:username/following", (req, res) => listConnections(req, res, "following"));
+
+// GET /api/v1/users/:username/saved — saved posts are private to their owner
+usersRouter.get("/:username/saved", async (req, res) => {
+  const { rows } = await query(
+    "select user_id from users where lower(username) = lower($1)",
+    [req.params.username],
+  );
+  if (!rows[0]) return res.status(404).json({ error: "User not found" });
+  if (rows[0].user_id !== req.userId) return res.status(403).json({ error: "Saved posts are private" });
+  res.json({
+    posts: await postsWhere(req.userId, "p.post_id in (select post_id from saved_posts where user_id = $2)", [req.userId], 100),
+  });
 });
 
 // POST /api/v1/users/:id/follow

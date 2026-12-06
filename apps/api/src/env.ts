@@ -35,7 +35,7 @@ const schema = z.object({
   // Optional services (features switch on when the key is present)
   SENTRY_DSN: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
-  RESEND_FROM: z.string().default("InstaCloud <onboarding@resend.dev>"),
+  RESEND_FROM: z.string().default("Momento <onboarding@resend.dev>"),
   METRICS_TOKEN: z.string().optional(),
 
   // Run the background worker inside the API process (single free-tier container)
