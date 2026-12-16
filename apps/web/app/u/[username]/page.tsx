@@ -12,7 +12,7 @@ type ConnectionType = "followers" | "following";
 type ProfileUser = { id: string; username: string; avatarUrl: string | null };
 
 type Profile = {
-  user: { id: string; username: string; bio: string; isFollowing: boolean; isMe: boolean };
+  user: { id: string; username: string; bio: string; avatarUrl: string | null; isFollowing: boolean; isMe: boolean };
   counts: { followers: number; following: number; posts: number };
 };
 
@@ -22,12 +22,22 @@ export default function ProfilePage() {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [activeTab, setActiveTab] = useState<"posts" | "saved">("posts");
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [connectionType, setConnectionType] = useState<ConnectionType | null>(null);
   const [connections, setConnections] = useState<ProfileUser[]>([]);
   const [connectionsLoading, setConnectionsLoading] = useState(false);
   const [connectionsHasMore, setConnectionsHasMore] = useState(false);
   const [connectionsError, setConnectionsError] = useState<string | null>(null);
   const connectionRequest = useRef(0);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("posted") === "1") {
+      setSuccess("Your post was shared successfully.");
+      url.searchParams.delete("posted");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -126,12 +136,20 @@ export default function ProfilePage() {
 
   return (
     <AppShell>
+      {success && <p className="success-banner" role="status">{success}</p>}
       {error && <p className="error">{error}</p>}
       {profile && (
         <section className="profile-view">
           <header className="profile-header">
             <div className="profile-avatar-wrap">
-              <div className="profile-avatar">{profile.user.username.slice(0, 1).toUpperCase()}</div>
+              {profile.user.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="profile-avatar" src={profile.user.avatarUrl} alt={`${profile.user.username}'s profile`} />
+              ) : (
+                <div className="profile-avatar" role="img" aria-label={`${profile.user.username}'s profile placeholder`}>
+                  {profile.user.username.slice(0, 1).toUpperCase()}
+                </div>
+              )}
             </div>
             <div className="profile-details">
               <div className="profile-title-row">
