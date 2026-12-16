@@ -228,13 +228,18 @@ export default function ProfilePage() {
             <div className="profile-empty">
               {activeTab === "saved" ? <Bookmark size={34} /> : <Grid3X3 size={34} />}
               <h2>{activeTab === "saved" ? "No saved posts yet" : "No posts yet"}</h2>
-              <p>{activeTab === "saved" ? "Posts you save will appear here." : `Photos shared by ${username} will appear here.`}</p>
+              <p>{activeTab === "saved" ? "Posts you save will appear here." : `Posts shared by ${username} will appear here.`}</p>
             </div>
           ) : (
             posts.map((post) => (
               <Link href={`/u/${post.author.username}`} key={post.id} className="profile-grid-item" aria-label={post.caption || "View post"}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={post.thumbUrl || post.imageUrl} alt={post.caption || `Photo by ${post.author.username}`} />
+                {post.thumbUrl || post.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={post.thumbUrl || post.imageUrl || ""} alt={post.caption || `Photo by ${post.author.username}`} />
+                ) : (
+                  <span className="text-post-tile">{post.caption}</span>
+                )}
                 <div className="grid-overlay">
                   <span>♥ {post.likesCount}</span>
                   <span>● {post.commentsCount}</span>

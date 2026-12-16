@@ -53,8 +53,10 @@ export default function PostCard({ post: initial }: { post: Post }) {
   return (
     <motion.article className="card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35 }}>
       <div className="meta"><span className="avatar">{post.author.username.slice(0, 1).toUpperCase()}</span><Link href={`/u/${post.author.username}`}>{post.author.username}</Link></div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={post.imageUrl} alt={post.caption || `Photo by ${post.author.username}`} />
+      {post.imageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={post.imageUrl} alt={post.caption || `Photo by ${post.author.username}`} />
+      )}
       <div className="body">
         <div className="actions">
           <div className="action-group">

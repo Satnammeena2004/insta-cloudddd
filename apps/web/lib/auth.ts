@@ -35,6 +35,11 @@ async function refresh(s: Session): Promise<Session | null> {
   return refreshing;
 }
 
+export async function refreshSession(): Promise<Session | null> {
+  const session = getSession();
+  return session ? refresh(session) : null;
+}
+
 /** Returns a non-expired access token, refreshing it if it expires within 60 seconds. */
 export async function getValidToken(): Promise<string | null> {
   let s = getSession();

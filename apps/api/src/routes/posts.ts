@@ -30,31 +30,35 @@ postsRouter.get("/explore", async (req, res) => {
 });
 
 const createPost = z.object({
-  imageUrl: z.url(),
-  publicId: z.string().min(1),
+  imageUrl: z.url().nullable().optional(),
+  publicId: z.string().min(1).nullable().optional(),
   caption: z.string().max(2200).default(""),
-});
+}).refine(
+  ({ imageUrl, publicId, caption }) =>
+    Boolean(imageUrl) === Boolean(publicId) && (Boolean(imageUrl) || Boolean(caption.trim())),
+  { message: "Add text or choose an image" },
+);
 
-// POST /api/v1/posts — step 5: lightweight JSON with the CDN URL + caption
+// POST /api/v1/posts — create a text post, optionally with an uploaded image
 postsRouter.post("/", async (req, res) => {
   const body = createPost.safeParse(req.body);
   if (!body.success) return res.status(400).json({ error: z.prettifyError(body.error) });
   const { imageUrl, publicId, caption } = body.data;
 
-  if (!isOwnCloudinaryUrl(imageUrl) || !publicId.startsWith(`${userFolder(req.userId)}/`)) {
+  if (imageUrl && publicId && (!isOwnCloudinaryUrl(imageUrl) || !publicId.startsWith(`${userFolder(req.userId)}/`))) {
     return res.status(400).json({ error: "Image must be uploaded to your own Cloudinary folder" });
   }
 
   const { rows } = await query(
     `insert into posts (user_id, image_url, image_public_id, caption, hashtags)
      values ($1, $2, $3, $4, $5) returning post_id, (extract(epoch from created_at) * 1000)::bigint as ms`,
-    [req.userId, imageUrl, publicId, caption, extractHashtags(caption)],
+    [req.userId, imageUrl ?? null, publicId ?? null, caption, extractHashtags(caption)],
   );
   const { post_id, ms } = rows[0];
 
   await safe(() => redis.del(countsKey(req.userId)), 0);
   // Step 6: publish async event; the worker handles thumbnails + feed fan-out.
-  await enqueueNewPost({ postId: post_id, userId: req.userId, publicId, createdAtMs: Number(ms) });
+  await enqueueNewPost({ postId: post_id, userId: req.userId, publicId: publicId ?? null, createdAtMs: Number(ms) });
 
   const [post] = await postsByIds([post_id], req.userId);
   res.status(201).json({ post });

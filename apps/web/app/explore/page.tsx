@@ -33,7 +33,12 @@ export default function ExplorePage() {
             {posts.map((post) => (
               <Link href={`/u/${post.author.username}`} key={post.id} className="explore-grid-item" aria-label={`View ${post.author.username}'s post`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={post.thumbUrl || post.imageUrl} alt={post.caption || `Photo by ${post.author.username}`} />
+                {post.thumbUrl || post.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={post.thumbUrl || post.imageUrl || ""} alt={post.caption || `Photo by ${post.author.username}`} />
+                ) : (
+                  <span className="text-post-tile">{post.caption}</span>
+                )}
                 <div className="explore-overlay">
                   <span>♥ {post.likesCount}</span>
                   <span>● {post.commentsCount}</span>

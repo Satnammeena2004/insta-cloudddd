@@ -1,4 +1,4 @@
-import { API_URL, clearSession, getValidToken } from "./auth";
+import { API_URL, clearSession, getSession, getValidToken, refreshSession } from "./auth";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
@@ -8,17 +8,25 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await getValidToken();
-  const res = await fetch(`${API_URL}/api/v1${path}`, {
+  const request = (accessToken: string | null) => fetch(`${API_URL}/api/v1${path}`, {
     ...init,
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...init.headers,
     },
   });
+  let res = await request(token);
   if (res.status === 401 && token) {
-    clearSession();
-    window.location.href = "/login";
+    let session = getSession();
+    if (session?.accessToken === token) session = await refreshSession();
+    if (session?.accessToken && session.accessToken !== token) {
+      res = await request(session.accessToken);
+    }
+    if (res.status === 401) {
+      clearSession();
+      window.location.href = "/login";
+    }
   }
   if (!res.ok) throw new ApiError((await res.json().catch(() => null))?.error ?? res.statusText, res.status);
   return res.status === 204 ? (undefined as T) : res.json();

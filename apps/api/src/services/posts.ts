@@ -15,8 +15,8 @@ const SELECT = `
 export function serializePost(r: any) {
   return {
     id: r.post_id as string,
-    imageUrl: transformUrl(r.image_url, FEED_T),
-    thumbUrl: transformUrl(r.image_url, THUMB_T),
+    imageUrl: r.image_url ? transformUrl(r.image_url, FEED_T) : null,
+    thumbUrl: r.image_url ? transformUrl(r.image_url, THUMB_T) : null,
     caption: r.caption as string,
     hashtags: r.hashtags as string[],
     likesCount: r.likes_count as number,

@@ -28,9 +28,9 @@ export default function Home() {
   return (
     <AppShell>
       <section className="feed">
-        <div className="page-heading"><div><p className="eyebrow">Your feed</p><h1>Moments from your circle</h1></div><span className="feed-status">Following</span></div>
+        <div className="page-heading"><div><p className="eyebrow">Your feed</p><h1>Moments from your circle</h1></div></div>
         {error && <p className="error">{error}</p>}
-        <PostList posts={posts} empty="Your feed is empty. Post a photo or find people to follow." />
+        <PostList posts={posts} empty="Your feed is empty. Share a thought, post a photo, or find people to follow." />
         {cursor && <button className="ghost wide" onClick={() => load(cursor)}>Load more</button>}
       </section>
     </AppShell>

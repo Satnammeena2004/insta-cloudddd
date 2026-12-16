@@ -8,7 +8,7 @@ export const JOBS = {
   SEND_WELCOME_EMAIL: "SEND_WELCOME_EMAIL",
 } as const;
 
-export type NewPostJob = { postId: string; userId: string; publicId: string; createdAtMs: number };
+export type NewPostJob = { postId: string; userId: string; publicId: string | null; createdAtMs: number };
 export type WelcomeEmailJob = { to: string; username: string };
 
 export const queue = new Queue(QUEUE_NAME, {

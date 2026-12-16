@@ -75,12 +75,12 @@ button.ghost:hover:not(:disabled) { background: var(--surface-muted); }
 .feed { width: 100%; }
 .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: .72rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
 .page-heading { display: flex; align-items: end; justify-content: space-between; margin-bottom: 24px; }
-.feed-status { padding: 7px 12px; border: 1px solid var(--line); border-radius: 20px; color: var(--muted); font-size: .78rem; font-weight: 700; }
 .explore-copy { margin: -10px 0 18px; }
 .explore-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .explore-grid-item { position: relative; aspect-ratio: 1; overflow: hidden; background: #efefef; }
 .explore-grid-item img { width: 100%; height: 100%; object-fit: cover; transition: filter .18s, transform .25s; }
 .explore-grid-item:hover img { filter: brightness(.72); transform: scale(1.015); }
+.text-post-tile { display: -webkit-box; overflow: hidden; width: 100%; height: 100%; padding: 14px; color: var(--ink); background: linear-gradient(145deg, #fff1f5, #f1e8ff); font-size: .9rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 7; }
 .explore-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 18px; color: #fff; opacity: 0; font-weight: 800; transition: opacity .18s; }
 .explore-grid-item:hover .explore-overlay { opacity: 1; }
 .create-page { max-width: 620px; margin: 0 auto; }
@@ -126,6 +126,8 @@ form.stack { display: grid; gap: 12px; padding: 18px; }
 form.stack textarea { resize: vertical; }
 .composer-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .composer-title strong { font-size: 1.05rem; }
+.image-preview { display: grid; justify-items: start; gap: 8px; }
+.image-preview img { display: block; width: 100%; max-height: 420px; border-radius: 12px; object-fit: contain; background: var(--surface-muted); }
 
 .profile { margin-bottom: 28px; padding: 26px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 .profile p { margin: 10px 0; }
@@ -285,7 +287,6 @@ form.stack textarea { resize: vertical; }
   .feed, .create-page, .activity-panel { padding: 0 10px; }
   .page-heading { padding-top: 18px; margin-bottom: 16px; }
   .page-heading h1 { font-size: 1.65rem; }
-  .feed-status { display: none; }
   .card { border-right: 0; border-left: 0; border-radius: 0; margin-bottom: 12px; box-shadow: none; }
   .card .meta { padding: 12px 10px; }
   .card img { max-height: 78vh; aspect-ratio: 1; }

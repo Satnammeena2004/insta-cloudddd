@@ -42,7 +42,7 @@ export function startWorker() {
       switch (job.name) {
         case JOBS.NEW_POST_UPLOADED: {
           const data = job.data as NewPostJob;
-          await transformImage(data.publicId);
+          if (data.publicId) await transformImage(data.publicId);
           await fanOut(data);
           return;
         }

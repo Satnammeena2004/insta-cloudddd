@@ -1,7 +1,7 @@
 export type Post = {
   id: string;
-  imageUrl: string;
-  thumbUrl: string;
+  imageUrl: string | null;
+  thumbUrl: string | null;
   caption: string;
   hashtags: string[];
   likesCount: number;
