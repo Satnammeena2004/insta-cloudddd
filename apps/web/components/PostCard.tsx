@@ -58,6 +58,9 @@ export default function PostCard({ post: initial }: { post: Post }) {
         <img src={post.imageUrl} alt={post.caption || `Photo by ${post.author.username}`} />
       )}
       <div className="body">
+        {!post.imageUrl && post.caption && (
+          <p className="text-post-content"><Caption text={post.caption} /></p>
+        )}
         <div className="actions">
           <div className="action-group">
             <button className={`icon-button ${post.likedByMe ? "liked" : ""}`} onClick={toggleLike} aria-label={post.likedByMe ? "Unlike" : "Like"} aria-pressed={post.likedByMe}>
@@ -75,7 +78,7 @@ export default function PostCard({ post: initial }: { post: Post }) {
           </button>
         </div>
         <strong className="likes-count">{post.likesCount.toLocaleString()} {post.likesCount === 1 ? "like" : "likes"}</strong>
-        {post.caption && <p><Caption text={post.caption} /></p>}
+        {post.imageUrl && post.caption && <p><Caption text={post.caption} /></p>}
         {comments && (
           <div className="comments">
             {comments.map((c) => <p key={c.id}><strong>{c.username}</strong> {c.text}</p>)}

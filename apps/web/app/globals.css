@@ -114,6 +114,7 @@ button.ghost:hover:not(:disabled) { background: var(--surface-muted); }
 .card img { display: block; width: 100%; max-height: 680px; object-fit: cover; background: var(--surface-muted); }
 .card .body { padding: 15px 17px 18px; }
 .card .body p { margin: 10px 0 0; }
+.card .body .text-post-content { margin: 0 0 12px; font-size: 1.05rem; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
 .card .body a, .profile a { color: var(--accent-dark); font-weight: 700; }
 .actions { display: flex; align-items: center; justify-content: space-between; }
 .action-group { display: flex; gap: 2px; }
