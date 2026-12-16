@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { api, ApiError } from "@/lib/api";
 import type { Post } from "@/lib/types";
-import { Grid3X3, Bookmark, ChevronDown, X } from "lucide-react";
+import { Grid3X3, Bookmark, X } from "lucide-react";
 import Link from "next/link";
 
 type ConnectionType = "followers" | "following";
@@ -155,13 +155,9 @@ export default function ProfilePage() {
               <div className="profile-title-row">
                 <h1>{profile.user.username}</h1>
                 {!profile.user.isMe && (
-                  <>
-                    <button className={profile.user.isFollowing ? "profile-action secondary" : "profile-action"} onClick={toggleFollow}>
-                      {profile.user.isFollowing ? "Following" : "Follow"}
-                    </button>
-                    <button className="profile-action secondary">Message</button>
-                    <button className="profile-action icon-only" aria-label="More options"><ChevronDown size={18} /></button>
-                  </>
+                  <button className={profile.user.isFollowing ? "profile-action secondary" : "profile-action"} onClick={toggleFollow}>
+                    {profile.user.isFollowing ? "Following" : "Follow"}
+                  </button>
                 )}
               </div>
               <div className="profile-stats">
